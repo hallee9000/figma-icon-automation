@@ -1,2 +1,3 @@
 node_modules
-dist
+/dist/*
+!/dist/ui.js.LICENSE.txt

@@ -1,39 +1,51 @@
-figma.showUI(__html__, { width: 320, height: 436 })
+import type { PluginMessage, UIMessage } from './messages'
 
-// get github settings
-function getLocalData (key) {
-  return figma.clientStorage.getAsync(key)
-}
+figma.showUI(__html__, { width: 320, height: 436, themeColors: true })
 
-// set github settings
-function setLocalData (key, data) {
-  figma.clientStorage.setAsync(key, data)
-}
+let pendingSave = Promise.resolve()
 
-// send github data to UI
-function init () {
-  getLocalData('githubData')
-    .then(githubData => {
-      figma.ui.postMessage({ type: 'githubDataGot', githubData })
-    })
-  getLocalData('webhookData')
-    .then(webhookData => {
-      figma.ui.postMessage({ type: 'webhookDataGot', webhookData })
+function saveSetting(key: string, value: unknown) {
+  pendingSave = pendingSave
+    .then(() => figma.clientStorage.setAsync(key, value))
+    .catch(() => {
+      figma.notify('Could not save plugin settings.', { error: true })
     })
 }
 
-figma.ui.onmessage = msg => {
-  switch (msg.type) {
+async function loadSettings() {
+  try {
+    const [githubData, webhookData] = await Promise.all([
+      figma.clientStorage.getAsync('githubData'),
+      figma.clientStorage.getAsync('webhookData'),
+    ])
+    const message: PluginMessage = {
+      type: 'settingsLoaded',
+      settings: {
+        githubData: githubData || null,
+        webhookData: webhookData || null,
+      },
+    }
+    figma.ui.postMessage(message)
+  } catch {
+    const message: PluginMessage = { type: 'settingsError' }
+    figma.ui.postMessage(message)
+  }
+}
+
+figma.ui.onmessage = async (message: UIMessage) => {
+  switch (message.type) {
+    case 'loadSettings':
+      await loadSettings()
+      break
     case 'setGithubData':
-      setLocalData('githubData', msg.githubData)
+      saveSetting('githubData', message.githubData)
       break
     case 'setWebhookData':
-      setLocalData('webhookData', msg.webhookData)
+      saveSetting('webhookData', message.webhookData ?? '')
       break
     case 'cancel':
+      await pendingSave
       figma.closePlugin()
       break
   }
 }
-
-init()

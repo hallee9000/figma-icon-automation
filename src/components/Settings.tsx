@@ -1,97 +1,89 @@
-import * as React from 'react'
-import { validateGithubURL } from '../../utils/helper'
+import { useState, type FormEvent } from 'react'
+import type { GithubSettings } from '../messages'
+import { ErrorText, Field, Form, Input, PrimaryButton } from '../styles'
 
-declare function require(path: string): any
-
-export interface Props {
-  onGithubSet?: (data) => void;
-  githubData: {owner?: string, name?: string, githubToken?: string};
-  visible: boolean;
-  settingSwitch: boolean;
+type SettingsProps = {
+  githubData: GithubSettings | null
+  onSave: (settings: GithubSettings) => void
 }
 
-export default class Settings extends React.Component<Props> {
-  state = {
-    githubRepo: '',
-    githubToken: '',
-    warning: ''
+function parseRepository(input: string) {
+  const address = input
+    .replace(/^git@github\.com:/i, 'https://github.com/')
+    .replace(/^github:/i, '')
+    .replace(/^(?=(?:www\.)?github\.com\/)/i, 'https://')
+
+  let url: URL
+  try {
+    url = new URL(address, 'https://github.com')
+  } catch {
+    return null
   }
-  handleChange = e => {
-    this.setState({[e.target.name]: e.target.value})
+
+  const isApi = url.hostname === 'api.github.com'
+  if (!isApi && url.hostname !== 'github.com' && url.hostname !== 'www.github.com') {
+    return null
   }
-  handleSubmit = e => {
-    const { onGithubSet } = this.props
-    const { githubRepo, githubToken } = this.state
-    const repo = validateGithubURL(githubRepo)
-    if (!repo) {
-      this.setState({warning: 'Github Repository is required.'})
-    } else if (!repo.owner || !repo.name) {
-      this.setState({warning: 'Github Repository URL is invalid.'})
-    } else if (!githubToken) {
-      this.setState({warning: 'Github Token is required.'})
+
+  const segments = url.pathname.split('/').filter(Boolean)
+  const [owner, repository] = isApi && segments[0] === 'repos' ? segments.slice(1) : segments
+  const name = repository?.replace(/\.git$/i, '')
+  if (!owner || !/^[a-z0-9-]+$/i.test(owner) || !name || !/^[\w.-]+$/.test(name)) {
+    return null
+  }
+
+  return { owner, name }
+}
+
+export default function Settings({ githubData, onSave }: SettingsProps) {
+  const [githubRepo, setGithubRepo] = useState(
+    githubData ? `https://github.com/${githubData.owner}/${githubData.name}` : '',
+  )
+  const [githubToken, setGithubToken] = useState(githubData?.githubToken ?? '')
+  const [warning, setWarning] = useState('')
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    const repo = parseRepository(githubRepo.trim())
+    if (!githubRepo.trim()) {
+      setWarning('GitHub repository is required.')
+    } else if (!repo) {
+      setWarning('GitHub repository URL is invalid.')
+    } else if (!githubToken.trim()) {
+      setWarning('GitHub token is required.')
     } else {
-      const githubData = {
-        owner:repo.owner,
-        name: repo.name,
-        githubToken: `${githubToken}`
-      }
-      parent.postMessage({ pluginMessage: { type: 'setGithubData', githubData } }, '*')
-      onGithubSet(githubData)
+      onSave({ ...repo, githubToken: githubToken.trim() })
     }
   }
-  componentDidUpdate (prevPorps) {
-    const { githubData, settingSwitch } = this.props
-    if ((!prevPorps.githubData && githubData) || (prevPorps.settingSwitch !== settingSwitch)) {
-      this.setState({
-        githubRepo: `https://github.com/${githubData.owner}/${githubData.name}`,
-        githubToken: githubData.githubToken,
-      })
-    }
-  }
-  render () {
-    const { visible, githubData } = this.props
-    const { githubRepo, githubToken, warning } = this.state
-    return (
-      <div className={!visible ? 'hide' : ''}>
-        <div className="onboarding-tip">
-          <div className="onboarding-tip__icon">
-            <div className="icon icon--smiley"></div>
-          </div>
-          <div className="onboarding-tip__msg">Hi, Welcome here. This plugin helps you convert icons to react component and publish to NPM. It should be used with Github and NPM. Please read the docs before using.<br/><br/><a href="https://github.com/leadream/figma-icon-automation" target="_blank">Docs here</a></div>
-        </div>
-        {
-          warning &&
-          <div className="form-item">
-            <div className="type type--pos-medium-normal alert alert-warning">{ warning }</div>
-          </div>
-        }
-        <div className="form-item">
-          <input
-            name="githubRepo"
-            className="input"
-            placeholder="Github Repository URL"
-            onChange={this.handleChange}
-            value={githubRepo}
-          />
-        </div>
-        <div className="form-item">
-          <input
-            name="githubToken"
-            className="input"
-            placeholder="Github Token"
-            onChange={this.handleChange}
-            value={githubToken}
-          />
-        </div>
-        <div className="form-item">
-          <button className='button button--primary button-block' onClick={this.handleSubmit}>
-            {githubData ? 'Update' : 'Go'}
-          </button>
-        </div>
-        <div className="setting-footer form-item type type--pos-medium-normal">
-          developed by <a href="https://github.com/leadream" target="_blank">Leadream</a>
-        </div>
-      </div>
-    )
-  }
+
+  return (
+    <Form onSubmit={handleSubmit}>
+      <p>
+        Connect the GitHub repository that publishes your icon package.{' '}
+        <a href="https://github.com/leadream/figma-icon-automation" target="_blank" rel="noreferrer">Setup guide</a>
+      </p>
+      {warning && <ErrorText>{warning}</ErrorText>}
+      <Field>
+        GitHub repository URL
+        <Input
+          name="githubRepo"
+          placeholder="https://github.com/owner/repo"
+          value={githubRepo}
+          onChange={event => setGithubRepo(event.target.value)}
+        />
+      </Field>
+      <Field>
+        GitHub token
+        <Input
+          type="password"
+          name="githubToken"
+          autoComplete="off"
+          value={githubToken}
+          onChange={event => setGithubToken(event.target.value)}
+        />
+      </Field>
+      <PrimaryButton type="submit">{githubData ? 'Update' : 'Go'}</PrimaryButton>
+    </Form>
+  )
 }
