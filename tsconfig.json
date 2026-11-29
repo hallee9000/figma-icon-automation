@@ -1,6 +1,13 @@
 {
   "compilerOptions": {
-    "target": "es6",
-    "jsx": "react"
-  }
+    "target": "ES2017",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "esModuleInterop": true,
+    "types": ["@figma/plugin-typings"],
+    "skipLibCheck": true
+  },
+  "include": ["src", "api"]
 }
