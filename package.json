@@ -1,8 +1,8 @@
 {
-  "name": "icon-automation",
+  "name": "heron-icon-automation",
   "version": "1.0.0",
   "description": "A Figma plugin to publish icon updates through GitHub.",
-  "author": "Jun",
+  "author": "Hal",
   "license": "MIT",
   "packageManager": "pnpm@10.34.9",
   "engines": {
@@ -15,14 +15,17 @@
   },
   "dependencies": {
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "styled-components": "^6.7.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@figma/plugin-typings": "^1.143.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "html-webpack-plugin": "^5.6.8",
+    "postcss": "^8.5.34",
+    "postcss-loader": "^8.2.2",
+    "tailwindcss": "^4.3.5",
     "ts-loader": "^9.6.2",
     "typescript": "~5.9.3",
     "webpack": "^5.113.0",

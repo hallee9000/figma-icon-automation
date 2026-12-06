@@ -1,0 +1,68 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./";
+
+@theme inline {
+  --color-foreground: var(--figma-color-text, #333);
+  --color-muted-foreground: var(--figma-color-text-secondary, #666);
+  --color-subtle-foreground: var(--figma-color-text-tertiary, #777);
+  --color-background: var(--figma-color-bg, #fff);
+  --color-muted: var(--figma-color-bg-secondary, #f7f7f7);
+  --color-field: var(--figma-color-bg-secondary, #f2f2f2);
+  --color-field-hover: var(--figma-color-bg-tertiary, #e9e9e9);
+  --color-field-disabled: var(--figma-color-bg-disabled, #d9d9d9);
+  --color-border: var(--figma-color-border, #e5e5e5);
+  --color-field-border: var(--figma-color-border-strong, #aaa);
+  --color-brand: var(--figma-color-bg-brand, #0d99ff);
+  --color-brand-muted: var(--figma-color-bg-brand-tertiary, #e5f4ff);
+  --color-on-brand: var(--figma-color-text-onbrand, #fff);
+  --color-danger: var(--figma-color-text-danger, #b42318);
+  --color-warning: var(--figma-color-text-warning, #854900);
+  --color-warning-muted: var(--figma-color-bg-warning-tertiary, #fff4de);
+  --color-inverse: var(--figma-color-bg-inverse, #2c2c2c);
+  --color-on-inverse: var(--figma-color-text-oninverse, #fff);
+  --color-overlay: rgb(0 0 0 / 40%);
+  --color-success: var(--figma-color-text-success, #18794e);
+  --color-success-muted: var(--figma-color-bg-success-tertiary, #e9f8ee);
+  --color-success-border: var(--figma-color-border-success, #9bd9b6);
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 15%);
+}
+
+@theme {
+  --animate-loading: loading-spin 2s linear infinite;
+
+  @keyframes loading-spin {
+    to { transform: rotate(360deg); }
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    @apply m-0 bg-background text-foreground;
+    font: 12px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+  }
+
+  a {
+    color: var(--figma-color-text-brand, #007be5);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--figma-color-border-selected, #0d99ff);
+    outline-offset: 2px;
+  }
+}

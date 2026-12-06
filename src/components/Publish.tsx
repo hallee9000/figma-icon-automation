@@ -2,8 +2,15 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { createBranch, createPullRequest, getPackage, updatePackage, type PackageInfo } from '../../api/github'
 import { sendNotification } from '../../api/webhook'
 import { sendToPlugin, type GithubSettings } from '../messages'
-import { Button, ButtonRow, ErrorText, Field, Form, Input, PrimaryButton, Success, TextArea } from '../styles'
 import Webhook, { type WebhookDraft } from './Webhook'
+import Button from './common/Button'
+import ErrorText from './common/ErrorText'
+import Form, { ButtonRow } from './common/Form'
+import FormItem from './common/FormItem'
+import Input from './common/Input'
+import Loading from './common/Loading'
+import Textarea from './common/Textarea'
+import { SuccessTip } from './common/Tip'
 
 type PublishProps = {
   githubData: GithubSettings
@@ -92,13 +99,13 @@ export default function Publish({ githubData, webhook, onWebhookChange, busy, on
   if (prUrl) {
     return (
       <>
-        <Success>
+        <SuccessTip>
           Pull request created. Merge it on GitHub to publish your icons to NPM.{' '}
           <a href={prUrl} target="_blank" rel="noreferrer">Open pull request</a>
           {busy && <p>Sending notification…</p>}
-        </Success>
+        </SuccessTip>
         {publishError && <ErrorText>{publishError}</ErrorText>}
-        <Button type="button" onClick={close} disabled={busy}>Close</Button>
+        <Button type="button" variant="outline" onClick={close} disabled={busy}>Close</Button>
       </>
     )
   }
@@ -106,19 +113,19 @@ export default function Publish({ githubData, webhook, onWebhookChange, busy, on
   return (
     <Form onSubmit={handleSubmit}>
       {packageInfo && <p>Current version <strong>{packageInfo.contents.version}</strong></p>}
-      {!packageInfo && !packageError && <p role="status">Loading current version…</p>}
+      {!packageInfo && !packageError && <Loading inline size={16} label="Loading current version…" />}
       {packageError && (
         <>
           <ErrorText>{packageError}</ErrorText>
-          <Button type="button" onClick={() => {
+          <Button type="button" variant="outline" onClick={() => {
             setPackageError('')
             setLoadAttempt(attempt => attempt + 1)
           }}>Retry</Button>
         </>
       )}
-      <Field>
-        New version
+      <FormItem label="New version" htmlFor="version" message={versionError} messageId="version-error" hasError>
         <Input
+          id="version"
           name="version"
           placeholder="1.17.2"
           value={version}
@@ -127,11 +134,10 @@ export default function Publish({ githubData, webhook, onWebhookChange, busy, on
           aria-describedby={versionError ? 'version-error' : undefined}
           onChange={event => setVersion(event.target.value)}
         />
-        {versionError && <ErrorText as="span" id="version-error">{versionError}</ErrorText>}
-      </Field>
-      <Field>
-        Commit message
-        <TextArea
+      </FormItem>
+      <FormItem label="Commit message" htmlFor="message" message={messageError} messageId="message-error" hasError>
+        <Textarea
+          id="message"
           name="message"
           rows={2}
           value={message}
@@ -140,15 +146,14 @@ export default function Publish({ githubData, webhook, onWebhookChange, busy, on
           aria-describedby={messageError ? 'message-error' : undefined}
           onChange={event => setMessage(event.target.value)}
         />
-        {messageError && <ErrorText as="span" id="message-error">{messageError}</ErrorText>}
-      </Field>
+      </FormItem>
       <Webhook draft={webhook} disabled={busy} onChange={onWebhookChange} />
       {publishError && <ErrorText>{publishError}</ErrorText>}
       <ButtonRow>
-        <PrimaryButton type="submit" disabled={busy || !packageInfo}>
+        <Button type="submit" disabled={busy || !packageInfo}>
           {busy ? 'Pushing…' : 'Push to GitHub'}
-        </PrimaryButton>
-        <Button type="button" onClick={close} disabled={busy}>Close</Button>
+        </Button>
+        <Button type="button" variant="outline" onClick={close} disabled={busy}>Close</Button>
       </ButtonRow>
     </Form>
   )

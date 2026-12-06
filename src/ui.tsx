@@ -1,58 +1,87 @@
-import { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
-import Publish from './components/Publish'
-import Settings from './components/Settings'
-import type { WebhookDraft } from './components/Webhook'
-import { sendToPlugin, type GithubSettings, type PluginMessage, type PluginSettings } from './messages'
-import { Button, ErrorText, GlobalStyle, Main, Navigation, NavigationButton } from './styles'
+import { useEffect, useState } from "react";
+import { createRoot } from "react-dom/client";
+import "./style.css";
+import Publish from "./components/Publish";
+import Settings from "./components/Settings";
+import type { WebhookDraft } from "./components/Webhook";
+import Button from "./components/common/Button";
+import ErrorText from "./components/common/ErrorText";
+import Loading from "./components/common/Loading";
+import Main from "./components/common/Main";
+import { StickyTab, TabItem } from "./components/common/Tab";
+import {
+  sendToPlugin,
+  type GithubSettings,
+  type PluginMessage,
+  type PluginSettings,
+} from "./messages";
 
-type View = 'settings' | 'publish'
+type View = "settings" | "publish";
+type SettingsMessage = Extract<
+  PluginMessage,
+  { type: "settingsLoaded" | "settingsError" }
+>;
 
 function Plugin({ settings }: { settings: PluginSettings }) {
-  const [githubData, setGithubData] = useState(settings.githubData)
-  const [view, setView] = useState<View>(githubData ? 'publish' : 'settings')
-  const [publishRevision, setPublishRevision] = useState(0)
-  const [busy, setBusy] = useState(false)
+  const [githubData, setGithubData] = useState(settings.githubData);
+  const [view, setView] = useState<View>(githubData ? "publish" : "settings");
+  const [publishRevision, setPublishRevision] = useState(0);
+  const [busy, setBusy] = useState(false);
   const [webhook, setWebhook] = useState<WebhookDraft>({
     enabled: Boolean(settings.webhookData),
-    webhookUrl: settings.webhookData?.webhookUrl ?? '',
-    data: settings.webhookData?.data ?? '',
-  })
+    webhookUrl: settings.webhookData?.webhookUrl ?? "",
+    data: settings.webhookData?.data ?? "",
+  });
 
   function saveGithub(next: GithubSettings) {
-    sendToPlugin({ type: 'setGithubData', githubData: next })
-    setGithubData(next)
-    setPublishRevision(revision => revision + 1)
-    setView('publish')
+    sendToPlugin({ type: "setGithubData", githubData: next });
+    setGithubData(next);
+    setPublishRevision((revision) => revision + 1);
+    setView("publish");
   }
 
   function changeWebhook(next: WebhookDraft) {
-    setWebhook(next)
+    setWebhook(next);
 
     if (!next.enabled) {
-      sendToPlugin({ type: 'setWebhookData', webhookData: null })
+      sendToPlugin({ type: "setWebhookData", webhookData: null });
     } else if (next.webhookUrl && next.data) {
-      const { webhookUrl, data } = next
-      sendToPlugin({ type: 'setWebhookData', webhookData: { webhookUrl, data } })
+      const { webhookUrl, data } = next;
+      sendToPlugin({
+        type: "setWebhookData",
+        webhookData: { webhookUrl, data },
+      });
     }
   }
 
   return (
     <>
       {githubData && (
-        <Navigation aria-label="Plugin pages">
-          <NavigationButton aria-pressed={view === 'settings'} disabled={busy} onClick={() => setView('settings')}>
+        <StickyTab aria-label="Plugin pages">
+          <TabItem
+            type="button"
+            active={view === "settings"}
+            disabled={busy}
+            onClick={() => setView("settings")}
+          >
             Settings
-          </NavigationButton>
-          <NavigationButton aria-pressed={view === 'publish'} disabled={busy} onClick={() => setView('publish')}>
+          </TabItem>
+          <TabItem
+            type="button"
+            active={view === "publish"}
+            disabled={busy}
+            onClick={() => setView("publish")}
+          >
             Publish
-          </NavigationButton>
-        </Navigation>
+          </TabItem>
+        </StickyTab>
       )}
       <Main>
-        {view === 'settings' && <Settings githubData={githubData} onSave={saveGithub} />}
+        {view === "settings" && (
+          <Settings githubData={githubData} onSave={saveGithub} />
+        )}
         {githubData && (
-          <section hidden={view !== 'publish'} aria-label="Publish">
+          <section hidden={view !== "publish"} aria-label="Publish">
             <Publish
               key={publishRevision}
               githubData={githubData}
@@ -65,56 +94,54 @@ function Plugin({ settings }: { settings: PluginSettings }) {
         )}
       </Main>
     </>
-  )
+  );
 }
 
 function App() {
-  const [message, setMessage] = useState<PluginMessage | null>(null)
+  const [message, setMessage] = useState<SettingsMessage | null>(null);
 
   function requestSettings() {
-    setMessage(null)
-    sendToPlugin({ type: 'loadSettings' })
+    setMessage(null);
+    sendToPlugin({ type: "loadSettings" });
   }
 
   useEffect(() => {
-    function handleMessage(event: MessageEvent<{ pluginMessage?: PluginMessage }>) {
-      const pluginMessage = event.data?.pluginMessage
-      if (pluginMessage?.type === 'settingsLoaded' || pluginMessage?.type === 'settingsError') {
-        setMessage(pluginMessage)
+    function handleMessage(
+      event: MessageEvent<{ pluginMessage?: PluginMessage }>,
+    ) {
+      const pluginMessage = event.data?.pluginMessage;
+      if (
+        pluginMessage?.type === "settingsLoaded" ||
+        pluginMessage?.type === "settingsError"
+      ) {
+        setMessage(pluginMessage);
       }
     }
 
-    window.addEventListener('message', handleMessage)
-    sendToPlugin({ type: 'loadSettings' })
-    return () => window.removeEventListener('message', handleMessage)
-  }, [])
+    window.addEventListener("message", handleMessage);
+    sendToPlugin({ type: "loadSettings" });
+    return () => window.removeEventListener("message", handleMessage);
+  }, []);
 
-  if (message?.type === 'settingsLoaded') {
-    return <Plugin settings={message.settings} />
+  if (!message) return <Loading label="Loading settings…" />;
+
+  if (message.type === "settingsLoaded") {
+    return <Plugin settings={message.settings} />;
   }
 
   return (
     <Main>
-      {message?.type === 'settingsError' ? (
-        <>
-          <ErrorText>Could not load plugin settings.</ErrorText>
-          <Button onClick={requestSettings}>Retry</Button>
-        </>
-      ) : (
-        <p role="status">Loading settings…</p>
-      )}
+      <ErrorText>Could not load plugin settings.</ErrorText>
+      <Button type="button" variant="outline" onClick={requestSettings}>
+        Retry
+      </Button>
     </Main>
-  )
+  );
 }
 
-const root = document.getElementById('react-page')
+const root = document.getElementById("react-page");
 if (!root) {
-  throw new Error('Missing plugin UI root.')
+  throw new Error("Missing plugin UI root.");
 }
 
-createRoot(root).render(
-  <>
-    <GlobalStyle />
-    <App />
-  </>,
-)
+createRoot(root).render(<App />);

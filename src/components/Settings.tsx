@@ -1,6 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import type { GithubSettings } from '../messages'
-import { ErrorText, Field, Form, Input, PrimaryButton } from '../styles'
+import Button from './common/Button'
+import ErrorText from './common/ErrorText'
+import Form from './common/Form'
+import FormItem from './common/FormItem'
+import Input from './common/Input'
 
 type SettingsProps = {
   githubData: GithubSettings | null
@@ -64,26 +68,26 @@ export default function Settings({ githubData, onSave }: SettingsProps) {
         <a href="https://github.com/leadream/figma-icon-automation" target="_blank" rel="noreferrer">Setup guide</a>
       </p>
       {warning && <ErrorText>{warning}</ErrorText>}
-      <Field>
-        GitHub repository URL
+      <FormItem label="GitHub repository URL" htmlFor="github-repo">
         <Input
+          id="github-repo"
           name="githubRepo"
           placeholder="https://github.com/owner/repo"
           value={githubRepo}
           onChange={event => setGithubRepo(event.target.value)}
         />
-      </Field>
-      <Field>
-        GitHub token
+      </FormItem>
+      <FormItem label="GitHub token" htmlFor="github-token">
         <Input
+          id="github-token"
           type="password"
           name="githubToken"
           autoComplete="off"
           value={githubToken}
           onChange={event => setGithubToken(event.target.value)}
         />
-      </Field>
-      <PrimaryButton type="submit">{githubData ? 'Update' : 'Go'}</PrimaryButton>
+      </FormItem>
+      <Button type="submit">{githubData ? 'Update' : 'Go'}</Button>
     </Form>
   )
 }
