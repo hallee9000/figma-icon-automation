@@ -5,18 +5,6 @@ Figma Icon Automation is a plugin that can help you convert your icons' SVG code
 
 This project is inspired by [GitHub Octicon](https://github.com/primer/octicons) and [Feather Icon](https://github.com/feathericons/react-feather). Thanks for these two amazing repository. Also, you can learn more about [how GitHub use Figma's API to handoff octicon](https://github.blog/2018-04-12-driving-changes-from-designs/).
 
-## Local development
-
-With Node.js 22 or newer and pnpm 10, run the following commands.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm build
-```
-
-Import `manifest.json` from **Plugins → Development → Import plugin from manifest** in Figma. Use `pnpm dev` to rebuild on file changes.
-
 ## How it works?
 ![他是怎样工作的](./imgs/flow-en.jpg)
 

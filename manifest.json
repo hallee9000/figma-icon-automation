@@ -2,14 +2,6 @@
   "name": "icon-automation",
   "id": "739395588962138807",
   "api": "1.0.0",
-  "editorType": ["figma"],
-  "documentAccess": "dynamic-page",
   "main": "dist/code.js",
-  "ui": "dist/ui.html",
-  "networkAccess": {
-    "allowedDomains": [
-      "https://api.github.com",
-      "https://figma-handoff-cors.herokuapp.com"
-    ]
-  }
+  "ui": "dist/ui.html"
 }

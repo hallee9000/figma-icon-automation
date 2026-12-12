@@ -1,49 +1,47 @@
+const HtmlWebpackInlineSourcePlugin = require('html-webpack-inline-source-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
-const path = require('node:path')
+const path = require('path')
 
-class InlinePluginUI {
-  apply(compiler) {
-    compiler.hooks.compilation.tap('InlinePluginUI', compilation => {
-      HtmlWebpackPlugin.getHooks(compilation).alterAssetTagGroups.tap('InlinePluginUI', tags => {
-        const uiScript = tags.bodyTags.find(tag => tag.tagName === 'script' && tag.attributes.src === 'ui.js')
-        if (!uiScript) {
-          throw new Error('Could not find the Figma UI script to inline.')
-        }
+module.exports = (env, argv) => ({
+  mode: argv.mode === 'production' ? 'production' : 'development',
 
-        const { source } = compilation.getAsset('ui.js')
-        delete uiScript.attributes.src
-        delete uiScript.attributes.defer
-        uiScript.innerHTML = source.source().toString().replace(/<\/script/gi, '<\\/script')
-        return tags
-      })
-    })
-  }
-}
+  // This is necessary because Figma's 'eval' works differently than normal eval
+  devtool: argv.mode === 'production' ? false : 'inline-source-map',
 
-module.exports = (_env, { mode }) => ({
-  target: ['web', 'es2017'],
-  // Figma's plugin sandbox does not support Webpack's eval-based source maps.
-  devtool: mode === 'production' ? false : 'inline-source-map',
   entry: {
-    code: './src/code.ts',
-    ui: './src/ui.tsx',
+    ui: './src/ui.tsx', // The entry point for your UI code
+    code: './src/code.ts', // The entry point for your plugin code
   },
+
   module: {
-    rules: [{ test: /\.tsx?$/, use: 'ts-loader', exclude: /node_modules/ }],
+    rules: [
+      // Converts TypeScript code to JavaScript
+      { test: /\.tsx?$/, use: 'ts-loader', exclude: /node_modules/ },
+
+      // Enables including CSS by doing "import './file.css'" in your TypeScript code
+      { test: /\.css$/, loader: [{ loader: 'style-loader' }, { loader: 'css-loader' }] },
+
+      // Allows you to use "<%= require('./file.svg') %>" in your HTML code to get a data URI
+      { test: /\.(png|jpg|gif|webp|svg)$/, loader: [{ loader: 'url-loader' }] },
+    ],
   },
-  resolve: { extensions: ['.ts', '.tsx', '.js'] },
+
+  // Webpack tries these extensions for you if you omit the extension like "import './file'"
+  resolve: { extensions: ['.tsx', '.ts', '.jsx', '.js'] },
+
   output: {
     filename: '[name].js',
-    path: path.resolve(__dirname, 'dist'),
-    publicPath: '',
+    path: path.resolve(__dirname, 'dist'), // Compile into a folder called "dist"
   },
+
+  // Tells Webpack to generate "ui.html" and to inline "ui.ts" into it
   plugins: [
     new HtmlWebpackPlugin({
       template: './src/ui.html',
       filename: 'ui.html',
+      inlineSource: '.(js)$',
       chunks: ['ui'],
-      inject: 'body',
     }),
-    new InlinePluginUI(),
+    new HtmlWebpackInlineSourcePlugin(),
   ],
 })
