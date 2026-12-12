@@ -7,18 +7,6 @@ Figma 图标自动化插件是一个可以帮助你将设计文件中的图标�
 
 本项目灵感来源于 [GitHub Octicon](https://github.com/primer/octicons) 和 [Feather Icon](https://github.com/feathericons/react-feather)，感谢这两个很棒的图标库。感兴趣的朋友可以了解一下 [GitHub 怎样使用 Figma API 来交付图标的](https://github.blog/2018-04-12-driving-changes-from-designs/)。
 
-## 本地开发
-
-使用 Node.js 22 或更新版本及 pnpm 10，运行以下命令。
-
-```sh
-pnpm install --frozen-lockfile
-pnpm typecheck
-pnpm build
-```
-
-在 Figma 的「插件 → 开发 → 从 manifest 导入插件」中选择 `manifest.json`。开发时可运行 `pnpm dev` 监听文件变化。
-
 ## 它是怎样工作的？
 ![他是怎样工作的](./imgs/flow.jpg)
 
